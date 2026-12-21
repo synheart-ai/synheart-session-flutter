@@ -5,7 +5,22 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.1] - 2026-12-21
+
+### Fixed
+- **iOS: `SessionMode.typing` with a watch.** The iOS plugin knew only `focus`
+  and `breathing`, so starting a `typing` session with a
+  `WatchBiosignalProvider` failed in the plugin with "Missing or invalid mode"
+  and the watch never started. The iOS mode enum now has `typing`, as Android,
+  Kotlin and Swift already do.
+- **A watch that fails to start is reported.** `startSession` sent the watch
+  start without handling its result, so a refusal from the plugin was an
+  unhandled async error that never reached the caller. It now arrives as an
+  error on the session stream: `SessionInvalidStateError`,
+  `SessionPermissionDeniedError` or `SessionSensorUnavailableError` by the
+  plugin's error code, or `SynheartSessionError`. The local session keeps
+  running and still ends with a `SessionSummary`. Platforms without the
+  native plugin are not reported.
 
 ## [0.3.0] - 2026-09-25
 

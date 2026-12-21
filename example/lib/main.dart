@@ -132,7 +132,9 @@ class _SessionPageState extends State<SessionPage> {
               } else {
                 _addLog('Stream error: $e', _LogType.error);
               }
-              setState(() => _running = false);
+              // An error does not end the session (a watch that failed to
+              // start, for one): the local session runs on, and onDone
+              // marks it stopped.
             },
           );
     } on SessionInvalidStateError catch (e) {
@@ -437,6 +439,10 @@ class _SessionPageState extends State<SessionPage> {
                       DropdownMenuItem(
                         value: SessionMode.breathing,
                         child: Text('Breathe'),
+                      ),
+                      DropdownMenuItem(
+                        value: SessionMode.typing,
+                        child: Text('Typing'),
                       ),
                     ],
                   ),
