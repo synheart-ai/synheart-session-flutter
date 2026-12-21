@@ -4,6 +4,7 @@ import Foundation
 enum SessionMode: String {
     case focus = "focus"
     case breathing = "breathing"
+    case typing = "typing"
 
     init?(from string: String) {
         self.init(rawValue: string)

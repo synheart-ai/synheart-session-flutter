@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:synheart_session/src/channel/session_channel.dart';
 import 'package:synheart_session/src/live/live_session_engine.dart';
 import 'package:synheart_session/src/mock/mock_session_engine.dart';
@@ -184,7 +186,15 @@ class SynheartSession {
     // No delay needed: EventChannel onListen was triggered by
     // provider.startStreaming() (called inside startSession above),
     // which is queued on the platform thread before this MethodChannel call.
-    _channel?.startSession(config);
+    //
+    // The local session runs either way, so a relay that fails to start does
+    // not end it; the failure reaches the caller as a stream error instead of
+    // being lost (it used to be an unhandled async error).
+    _channel?.startSession(config).catchError((Object error) {
+      // No native plugin on this platform: there is no watch to start.
+      if (error is MissingPluginException) return;
+      if (!controller.isClosed) controller.addError(_watchStartError(error));
+    });
 
     final sub = liveStream.listen(
       (event) {
@@ -219,4 +229,24 @@ class SynheartSession {
       throw const SessionInvalidStateError('SynheartSession has been disposed');
     }
   }
+}
+
+/// The watch relay's start failure as this package's error type. The native
+/// side reports its `SessionErrorCode` wire value as the platform error code.
+SynheartSessionError _watchStartError(Object error) {
+  if (error is SynheartSessionError) return error;
+  if (error is PlatformException) {
+    final message =
+        'Watch session did not start: ${error.message ?? error.code}';
+    switch (error.code) {
+      case 'permission_denied':
+        return SessionPermissionDeniedError(message);
+      case 'sensor_unavailable':
+        return SessionSensorUnavailableError(message);
+      case 'invalid_state':
+        return SessionInvalidStateError(message);
+    }
+    return SynheartSessionError(message);
+  }
+  return SynheartSessionError('Watch session did not start: $error');
 }
